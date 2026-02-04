@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Placeholder Generator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1612 0%, #2a1f1a 100%);
+            color: #fff;
+            padding: 2rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .container {
+            background: rgba(255, 155, 66, 0.1);
+            border: 1px solid rgba(255, 155, 66, 0.2);
+            border-radius: 8px;
+            padding: 2rem;
+        }
+        h1 {
+            color: #FF9B42;
+            margin-bottom: 1rem;
+        }
+        .info {
+            background: rgba(255, 155, 66, 0.05);
+            padding: 1rem;
+            border-left: 3px solid #FF9B42;
+            margin-bottom: 2rem;
+        }
+        .button {
+            background: linear-gradient(135deg, #FF9B42 0%, #FF7B1C 100%);
+            color: #1a1612;
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 4px;
+            margin: 0.5rem;
+            transition: transform 0.2s;
+        }
+        .button:hover {
+            transform: scale(1.05);
+        }
+        #canvas {
+            display: none;
+        }
+        .output {
+            margin-top: 2rem;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        .preview-item {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 155, 66, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .preview-item img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .preview-label {
+            padding: 0.5rem;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #FFC56E;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🥭 Placeholder Image Generator</h1>
+        
+        <div class="info">
+            <strong>Purpose:</strong> This tool generates placeholder images for testing your Solara landing page 
+            before you have the actual mango juice photos. Each image will have a gradient background with the frame number.
+        </div>
+
+        <div>
+            <button class="button" onclick="generatePlaceholders()">Generate All Placeholders (140-168)</button>
+            <button class="button" onclick="downloadAll()">Download All as ZIP</button>
+            <button class="button" onclick="clearPreviews()">Clear Previews</button>
+        </div>
+
+        <div id="output" class="output" style="display: none;"></div>
+        <div id="preview" class="preview-grid"></div>
+    </div>
+
+    <canvas id="canvas" width="1920" height="1080"></canvas>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const generatedImages = [];
+
+        function generatePlaceholderImage(frameNumber) {
+            const width = canvas.width;
+            const height = canvas.height;
+
+            // Create gradient background (mango colors)
+            const gradient = ctx.createLinearGradient(0, 0, width, height);
+            const hue1 = 25 + (frameNumber - 140) * 2; // Shift hue slightly per frame
+            const hue2 = 35 + (frameNumber - 140) * 2;
+            
+            gradient.addColorStop(0, `hsl(${hue1}, 85%, 60%)`);
+            gradient.addColorStop(0.5, `hsl(${hue2}, 75%, 55%)`);
+            gradient.addColorStop(1, `hsl(${hue1}, 85%, 50%)`);
+
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, height);
+
+            // Add subtle noise texture
+            for (let i = 0; i < 5000; i++) {
+                const x = Math.random() * width;
+                const y = Math.random() * height;
+                const opacity = Math.random() * 0.1;
+                ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+                ctx.fillRect(x, y, 1, 1);
+            }
+
+            // Add frame number
+            ctx.font = 'bold 120px Arial';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`FRAME ${frameNumber}`, width / 2, height / 2);
+
+            // Add brand name
+            ctx.font = 'bold 80px Arial';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.fillText('SOLARA', width / 2, height / 2 - 150);
+
+            // Add subtitle
+            ctx.font = '40px Arial';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.fillText('Placeholder Image', width / 2, height / 2 + 150);
+
+            return canvas.toDataURL('image/jpeg', 0.9);
+        }
+
+        function generatePlaceholders() {
+            const output = document.getElementById('output');
+            const preview = document.getElementById('preview');
+            
+            output.style.display = 'block';
+            output.innerHTML = '<strong>Generating images...</strong><br>';
+            
+            generatedImages.length = 0;
+            preview.innerHTML = '';
+
+            for (let i = 140; i <= 168; i++) {
+                const dataUrl = generatePlaceholderImage(i);
+                generatedImages.push({
+                    number: i,
+                    dataUrl: dataUrl,
+                    filename: `ezgif-frame-${i}.jpg`
+                });
+
+                // Create preview
+                const previewItem = document.createElement('div');
+                previewItem.className = 'preview-item';
+                previewItem.innerHTML = `
+                    <img src="${dataUrl}" alt="Frame ${i}">
+                    <div class="preview-label">Frame ${i}</div>
+                `;
+                preview.appendChild(previewItem);
+
+                output.innerHTML += `✓ Generated: ezgif-frame-${i}.jpg<br>`;
+            }
+
+            output.innerHTML += '<br><strong>✨ All 29 images generated!</strong><br>';
+            output.innerHTML += 'Click "Download All as ZIP" to save them.';
+        }
+
+        async function downloadAll() {
+            if (generatedImages.length === 0) {
+                alert('Please generate placeholders first!');
+                return;
+            }
+
+            const output = document.getElementById('output');
+            output.innerHTML = '<strong>Creating ZIP file...</strong><br>';
+
+            const zip = new JSZip();
+            const imagesFolder = zip.folder('images');
+
+            // Add all images to ZIP
+            for (const img of generatedImages) {
+                // Convert data URL to blob
+                const base64Data = img.dataUrl.split(',')[1];
+                imagesFolder.file(img.filename, base64Data, { base64: true });
+            }
+
+            // Generate ZIP
+            const content = await zip.generateAsync({ type: 'blob' });
+            
+            // Download ZIP
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(content);
+            link.download = 'solara-placeholder-images.zip';
+            link.click();
+
+            output.innerHTML = '<strong>✨ ZIP file downloaded!</strong><br>';
+            output.innerHTML += 'Extract the images to your assets/images/ folder.';
+        }
+
+        function clearPreviews() {
+            document.getElementById('preview').innerHTML = '';
+            document.getElementById('output').style.display = 'none';
+            generatedImages.length = 0;
+        }
+
+        // Auto-generate on load for convenience
+        window.addEventListener('load', () => {
+            setTimeout(generatePlaceholders, 500);
+        });
+    </script>
+</body>
+</html>
